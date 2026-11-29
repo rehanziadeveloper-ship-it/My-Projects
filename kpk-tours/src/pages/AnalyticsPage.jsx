@@ -28,12 +28,25 @@ export default function AnalyticsPage({ summary, bookings, drivers }) {
   const s = summary || {};
   const maxRoute = Math.max(1, ...(topRoutes.map((r) => r[1]) || [1]));
 
+  const verifiedRevenue = useMemo(() => {
+    return (bookings || [])
+      .filter((b) => {
+        const paid = Number(b.advance_paid || 0);
+        const payStatus = String(b.payment_status || '').toLowerCase();
+        return (
+          b.status !== 'CANCELLED' &&
+          (payStatus === 'verified' || payStatus === 'approved' || paid > 0 || b.status === 'COMPLETED')
+        );
+      })
+      .reduce((sum, b) => sum + Number(b.fare_total || 0), 0);
+  }, [bookings]);
+
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-4 rounded-xl border border-[#E2E8F0]">
-          <div className="text-xs text-[#64748B]">Total Revenue</div>
-          <div className="text-xl font-bold text-[#1E293B] mt-1">{formatPKR(s.total_revenue)}</div>
+          <div className="text-xs text-[#64748B]">Total Revenue (Verified)</div>
+          <div className="text-xl font-bold text-[#1E293B] mt-1">{formatPKR(verifiedRevenue)}</div>
           <div className="text-[11px] text-[#64748B] mt-1">This month: {formatPKR(s.revenue_this_month)}</div>
         </div>
         <div className="bg-white p-4 rounded-xl border border-[#E2E8F0]">

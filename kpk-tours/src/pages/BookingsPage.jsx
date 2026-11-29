@@ -17,19 +17,21 @@ const FILTERS = [
 function getPaymentBadge(booking) {
   const paid = Number(booking.advance_paid || 0);
   const req = Number(booking.advance_required || 0);
-  if (booking.payment_status === 'pending_confirmation') {
+  const payStatus = String(booking.payment_status || '').toLowerCase();
+
+  if (payStatus === 'pending_confirmation') {
     return { label: 'Receipt Review', cls: 'bg-amber-50 text-amber-700 border-amber-300' };
   }
-  if (paid === 0) {
-    return { label: 'Unpaid', cls: 'bg-slate-100 text-slate-600 border-slate-200' };
-  }
-  if (paid > req) {
-    return { label: 'Above Required', cls: 'bg-purple-50 text-purple-700 border-purple-200' };
-  }
-  if (paid === req) {
+  if (payStatus === 'verified' || payStatus === 'approved' || (paid > 0 && req > 0 && paid >= req)) {
     return { label: 'Approved', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
   }
-  return { label: 'Partial / Short', cls: 'bg-orange-50 text-orange-700 border-orange-200' };
+  if (paid > req && req > 0) {
+    return { label: 'Above Required', cls: 'bg-purple-50 text-purple-700 border-purple-200' };
+  }
+  if (paid > 0 && paid < req) {
+    return { label: 'Partial / Short', cls: 'bg-orange-50 text-orange-700 border-orange-200' };
+  }
+  return { label: 'Unpaid', cls: 'bg-slate-100 text-slate-600 border-slate-200' };
 }
 
 export default function BookingsPage({ bookings, onSelectBooking }) {
@@ -42,10 +44,24 @@ export default function BookingsPage({ bookings, onSelectBooking }) {
     ).length;
     const confirmed = bookings.filter((b) => b.status === 'CONFIRMED' || b.status === 'IN_PROGRESS').length;
     const pendingPay = bookings.filter((b) => b.status === 'PENDING_PAYMENT').length;
-    const revenue = bookings
-      .filter((b) => b.status !== 'CANCELLED')
-      .reduce((sum, b) => sum + Number(b.fare_total || 0), 0);
-    return { total: bookings.length, needsAction, confirmed, pendingPay, revenue };
+
+    // Booked amount value increases ONLY when operator has verified/approved payment or trip completed
+    const isPaymentVerified = (b) => {
+      const paid = Number(b.advance_paid || 0);
+      const payStatus = String(b.payment_status || '').toLowerCase();
+      return (
+        payStatus === 'verified' ||
+        payStatus === 'approved' ||
+        paid > 0 ||
+        b.status === 'COMPLETED'
+      );
+    };
+
+    const verifiedBookings = bookings.filter((b) => b.status !== 'CANCELLED' && isPaymentVerified(b));
+    const revenue = verifiedBookings.reduce((sum, b) => sum + Number(b.fare_total || 0), 0);
+    const verifiedCount = verifiedBookings.length;
+
+    return { total: bookings.length, needsAction, confirmed, pendingPay, revenue, verifiedCount };
   }, [bookings]);
 
   const filtered = useMemo(() => {
@@ -106,6 +122,7 @@ export default function BookingsPage({ bookings, onSelectBooking }) {
             <Wallet className="w-4 h-4 text-[#3B82F6]" />
           </div>
           <div className="text-xl sm:text-2xl font-bold text-[#1E293B] mt-1">{formatPKR(stats.revenue)}</div>
+          <div className="text-[11px] text-[#64748B] mt-1">{stats.verifiedCount} verified / paid trips</div>
         </div>
       </div>
 

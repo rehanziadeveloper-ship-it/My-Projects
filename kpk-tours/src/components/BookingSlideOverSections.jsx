@@ -8,73 +8,143 @@ export function BookingPaymentSection({
   loadingReceipt,
   runAction,
 }) {
-  if (!booking.payment_id) return null;
+  const isVerified =
+    String(booking.payment_status || '').toLowerCase() === 'verified' ||
+    String(booking.payment_status || '').toLowerCase() === 'approved' ||
+    Number(booking.advance_paid || 0) > 0 ||
+    booking.status === 'COMPLETED';
 
   return (
-    <div className="p-4 rounded-xl border border-[#E2E8F0] space-y-3">
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="text-xs font-semibold text-[#64748B] uppercase">Advance Payment Receipt</div>
-          <div className="text-sm font-semibold text-[#1E293B] mt-0.5">
-            {formatPKR(booking.payment_amount)} · {String(booking.payment_method || '').toUpperCase()} · TXN{' '}
-            {booking.payment_transaction_id || 'N/A'}
+    <div className="space-y-3">
+      {booking.payment_id && (
+        <div className="p-4 rounded-xl border border-[#E2E8F0] space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-xs font-semibold text-[#64748B] uppercase">Advance Payment Receipt</div>
+              <div className="text-sm font-semibold text-[#1E293B] mt-0.5">
+                {formatPKR(booking.payment_amount)} · {String(booking.payment_method || '').toUpperCase()} · TXN{' '}
+                {booking.payment_transaction_id || 'N/A'}
+              </div>
+            </div>
+            <span className={`px-2.5 py-0.5 text-xs font-medium rounded-full ${
+              booking.payment_status === 'verified'
+                ? 'bg-emerald-100 text-emerald-800'
+                : booking.payment_status === 'rejected'
+                ? 'bg-rose-100 text-rose-800'
+                : 'bg-amber-100 text-amber-800'
+            }`}>
+              {booking.payment_status}
+            </span>
           </div>
-        </div>
-        <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-[#1E293B]">
-          {booking.payment_status}
-        </span>
-      </div>
 
-      {loadingReceipt && <p className="text-xs text-[#64748B]">Loading signed receipt image...</p>}
-      {receiptUrl && (
-        <div className="space-y-2">
-          <img
-            src={receiptUrl}
-            alt="Payment Receipt"
-            className="max-h-64 w-auto rounded-lg border border-[#E2E8F0] object-contain bg-slate-50"
-          />
-          <a
-            href={receiptUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 text-xs text-[#3B82F6] hover:underline"
-          >
-            Open full receipt <ExternalLink className="w-3 h-3" />
-          </a>
+          {loadingReceipt && <p className="text-xs text-[#64748B]">Loading signed receipt image...</p>}
+          {receiptUrl && (
+            <div className="space-y-2">
+              <img
+                src={receiptUrl}
+                alt="Payment Receipt"
+                className="max-h-64 w-auto rounded-lg border border-[#E2E8F0] object-contain bg-slate-50"
+              />
+              <a
+                href={receiptUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-xs text-[#3B82F6] hover:underline"
+              >
+                Open full receipt <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+          )}
+
+          {booking.payment_status === 'pending_confirmation' && (
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  runAction(
+                    'approve_payment',
+                    { payment_id: booking.payment_id, booking_id: booking.id },
+                    `Payment approved for ${booking.booking_code}.`
+                  )
+                }
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" /> Approve Payment
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  runAction(
+                    'reject_payment',
+                    { payment_id: booking.payment_id, booking_id: booking.id },
+                    `Payment rejected for ${booking.booking_code}.`
+                  )
+                }
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+              >
+                <XCircle className="w-3.5 h-3.5" /> Reject Payment
+              </button>
+            </div>
+          )}
         </div>
       )}
 
-      {booking.payment_status === 'pending_confirmation' && (
-        <div className="flex items-center gap-2 pt-1">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() =>
-              runAction(
-                'approve_payment',
-                { payment_id: booking.payment_id },
-                `Payment approved for ${booking.booking_code}.`
-              )
-            }
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
-          >
-            <CheckCircle2 className="w-3.5 h-3.5" /> Approve Payment
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() =>
-              runAction(
-                'reject_payment',
-                { payment_id: booking.payment_id, booking_id: booking.id },
-                `Payment rejected for ${booking.booking_code}.`
-              )
-            }
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
-          >
-            <XCircle className="w-3.5 h-3.5" /> Reject Payment
-          </button>
+      {isVerified ? (
+        <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800 uppercase">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              Payment Status: Verified
+            </div>
+            <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800">
+              Paid: {formatPKR(booking.advance_paid || booking.advance_required)}
+            </span>
+          </div>
+          <p className="text-xs text-emerald-700">
+            Payment verified by operator. Trip fare is officially counted in Booked Value revenue.
+          </p>
         </div>
+      ) : (
+        booking.status !== 'CANCELLED' && (
+          <div className="p-4 rounded-xl border border-amber-200 bg-amber-50/40 space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-xs font-semibold text-amber-800 uppercase">Manual Payment Verification</div>
+                <div className="text-xs text-amber-700 mt-0.5">
+                  Advance Required: <span className="font-semibold">{formatPKR(booking.advance_required)}</span> · Total: {formatPKR(booking.fare_total)}
+                </div>
+              </div>
+              <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-amber-100 text-amber-800">
+                Pending Verification
+              </span>
+            </div>
+            <p className="text-[11px] text-[#64748B]">
+              Trip value will only increase and driver dispatch will trigger when you verify payment.
+            </p>
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  runAction(
+                    'approve_payment',
+                    {
+                      booking_id: booking.id,
+                      payment_id: booking.payment_id,
+                      amount: Number(booking.advance_required || (booking.fare_total ? Math.round(booking.fare_total * 0.25) : 0))
+                    },
+                    `Payment marked verified for ${booking.booking_code}. Driver dispatch started.`
+                  )
+                }
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" /> Mark Payment Verified (Cash / Bank)
+              </button>
+            </div>
+          </div>
+        )
       )}
     </div>
   );
