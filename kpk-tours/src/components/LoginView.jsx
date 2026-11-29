@@ -93,7 +93,7 @@ export default function LoginView() {
             <CarFront className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-[#1E293B] tracking-tight">KPK TOURS</h1>
+            <h1 className="text-xl font-bold text-[#1E293B] tracking-tight">Raawan Booking</h1>
             <p className="text-xs text-[#64748B]">Dispatch & Booking Operations Console</p>
           </div>
         </div>

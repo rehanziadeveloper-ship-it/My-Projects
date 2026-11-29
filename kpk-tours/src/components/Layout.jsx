@@ -58,10 +58,10 @@ export default function Layout({
       <div className="px-5 py-5 border-b border-[#E2E8F0] flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-[#3B82F6] text-white flex items-center justify-center font-bold text-sm shadow-xs">
-            KT
+            RB
           </div>
           <div>
-            <div className="text-sm font-bold text-[#1E293B] leading-tight">KPK TOURS</div>
+            <div className="text-sm font-bold text-[#1E293B] leading-tight">Raawan Booking</div>
             <div className="text-[11px] text-[#64748B]">Dispatch Console</div>
           </div>
         </div>

@@ -181,7 +181,7 @@ export default function BookingsPage({ bookings, onSelectBooking }) {
                       </td>
                       <td className="py-3 px-4">
                         <div className="font-medium text-[#1E293B] flex items-center gap-1.5">
-                          {b.customer_name || 'Customer'}
+                          {b.customer_name && b.customer_name.toLowerCase() !== 'customer' ? b.customer_name : (b.customer_phone ? `Customer (${formatPhoneDisplay(b.customer_contact_number || b.customer_phone)})` : 'Customer')}
                           {b.customer_language && (
                             <span className="px-1.5 py-0.2 text-[10px] font-bold uppercase rounded bg-slate-100 text-slate-600 border border-slate-200" title={`Language: ${b.customer_language}`}>
                               {b.customer_language}
@@ -287,7 +287,7 @@ export default function BookingsPage({ bookings, onSelectBooking }) {
                   {b.pickup} → {b.destination}
                 </div>
                 <div className="text-xs text-[#64748B] flex items-center justify-between">
-                  <span>{b.customer_name || 'Customer'} ({formatPhoneDisplay(b.customer_contact_number || b.customer_phone)})</span>
+                  <span>{b.customer_name && b.customer_name.toLowerCase() !== 'customer' ? b.customer_name : 'Customer'} ({formatPhoneDisplay(b.customer_contact_number || b.customer_phone)})</span>
                   <span className="uppercase font-medium text-[#1E293B]">
                     {b.vehicle_type} · {b.passengers}p
                   </span>
